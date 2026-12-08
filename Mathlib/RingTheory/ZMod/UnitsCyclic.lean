@@ -52,6 +52,9 @@ The case of prime numbers is also an instance:
   `(ZMod (2 ^ n))ˣ` by `⟨-1⟩`, which is thus cyclic
   (`ZMod.isCyclic_units_two_pow_quotient_neg_one`).
 
+* `ZMod.unitsTwoPowEquiv` : for `m + 2 = n`, the explicit group isomorphism
+  `(ZMod (2 ^ n))ˣ ≃* Multiplicative (ZMod 2) × Multiplicative (ZMod (2 ^ m))`.
+
 The proofs mostly follow [Ireland and Rosen,
   *A classical introduction to modern number theory*, chapter 4][IrelandRosen1990].
 -/
@@ -445,6 +448,69 @@ theorem zpowers_mk_unitFive_eq_top (n : ℕ) :
 instance isCyclic_units_two_pow_quotient_neg_one (n : ℕ) :
     IsCyclic ((ZMod (2 ^ n))ˣ ⧸ Subgroup.zpowers (-1)) :=
   isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, zpowers_mk_unitFive_eq_top n⟩
+
+/-- For `m + 2 = n`, the explicit group isomorphism
+`(ZMod (2 ^ n))ˣ ≃* Multiplicative (ZMod 2) × Multiplicative (ZMod (2 ^ m))`
+whose inverse sends `(Multiplicative.ofAdd i, Multiplicative.ofAdd j)` to
+`(-1) ^ i * unitFive ^ j`. -/
+noncomputable def unitsTwoPowEquiv {m n : ℕ} (h : m + 2 = n) :
+    (ZMod (2 ^ n))ˣ ≃* Multiplicative (ZMod 2) × Multiplicative (ZMod (2 ^ m)) :=
+  (MulEquiv.ofBijective
+    ((AddMonoidHom.toMultiplicativeLeft
+        (ZMod.lift 2 ⟨zmultiplesHom _ (.ofMul (-1)), by simp [← ofMul_zpow]⟩)).coprod
+      (AddMonoidHom.toMultiplicativeLeft
+        (ZMod.lift (2 ^ m) ⟨zmultiplesHom _ (.ofMul unitFive), by
+          subst h
+          rw [zmultiplesHom_apply, ← ofMul_zpow, zpow_natCast, ← Nat.add_sub_cancel_right m 2,
+            ← orderOf_unitFive, pow_orderOf_eq_one, ofMul_one]⟩))) <| by
+    subst h
+    rw [Fintype.bijective_iff_surjective_and_card]
+    refine ⟨fun u ↦ ?_, ?_⟩
+    · obtain ⟨⟨⟨_, j, rfl⟩, ⟨_, i, rfl⟩⟩, hu⟩ :=
+        (isComplement'_zpowers_unitFive_neg_one (m + 2)).2 u
+      exact ⟨(.ofAdd (i : ZMod 2), .ofAdd (j : ZMod (2 ^ m))), by simpa [mul_comm] using hu⟩
+    · rw [Fintype.card_prod, Fintype.card_multiplicative, Fintype.card_multiplicative,
+        ZMod.card, ZMod.card, card_units_eq_totient, Nat.totient_prime_pow_succ Nat.prime_two]
+      ring).symm
+
+@[simp]
+theorem unitsTwoPowEquiv_symm_apply_ofAdd_intCast {m n : ℕ} (h : m + 2 = n) (i j : ℤ) :
+    (unitsTwoPowEquiv h).symm
+      (Multiplicative.ofAdd (i : ZMod 2), Multiplicative.ofAdd (j : ZMod (2 ^ m))) =
+      (-1) ^ i * unitFive ^ j := by
+  simp [unitsTwoPowEquiv]
+
+@[simp]
+theorem unitsTwoPowEquiv_symm_apply_ofAdd_natCast {m n : ℕ} (h : m + 2 = n) (i j : ℕ) :
+    (unitsTwoPowEquiv h).symm
+      (Multiplicative.ofAdd (i : ZMod 2), Multiplicative.ofAdd (j : ZMod (2 ^ m))) =
+      (-1) ^ i * unitFive ^ j := by
+  simpa using unitsTwoPowEquiv_symm_apply_ofAdd_intCast h i j
+
+theorem unitsTwoPowEquiv_symm_apply {m n : ℕ} (h : m + 2 = n)
+    (x : Multiplicative (ZMod 2) × Multiplicative (ZMod (2 ^ m))) :
+    (unitsTwoPowEquiv h).symm x = (-1) ^ x.1.toAdd.val * unitFive ^ x.2.toAdd.val := by
+  simpa using unitsTwoPowEquiv_symm_apply_ofAdd_natCast h x.1.toAdd.val x.2.toAdd.val
+
+@[simp]
+theorem unitsTwoPowEquiv_symm_apply_ofAdd_one_one {m n : ℕ} (h : m + 2 = n) :
+    (unitsTwoPowEquiv h).symm (Multiplicative.ofAdd 1, 1) = -1 := by
+  simpa using unitsTwoPowEquiv_symm_apply_ofAdd_natCast h 1 0
+
+@[simp]
+theorem unitsTwoPowEquiv_symm_apply_one_ofAdd_one {m n : ℕ} (h : m + 2 = n) :
+    (unitsTwoPowEquiv h).symm (1, Multiplicative.ofAdd 1) = unitFive := by
+  simpa using unitsTwoPowEquiv_symm_apply_ofAdd_natCast h 0 1
+
+@[simp]
+theorem unitsTwoPowEquiv_neg_one {m n : ℕ} (h : m + 2 = n) :
+    unitsTwoPowEquiv h (-1) = (Multiplicative.ofAdd 1, 1) :=
+  (unitsTwoPowEquiv h).eq_symm_apply.mp (unitsTwoPowEquiv_symm_apply_ofAdd_one_one h).symm
+
+@[simp]
+theorem unitsTwoPowEquiv_unitFive {m n : ℕ} (h : m + 2 = n) :
+    unitsTwoPowEquiv h unitFive = (1, Multiplicative.ofAdd 1) :=
+  (unitsTwoPowEquiv h).eq_symm_apply.mp (unitsTwoPowEquiv_symm_apply_one_ofAdd_one h).symm
 
 end TwoPow
 
